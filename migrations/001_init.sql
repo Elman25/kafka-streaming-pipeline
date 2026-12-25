@@ -38,8 +38,7 @@ CREATE TABLE dead_letters (
   UNIQUE (kafka_partition, kafka_offset)
 );
 
-CREATE TABLE watermark (
-  id           INTEGER PRIMARY KEY CHECK (id = 1),
-  max_event_ts DOUBLE PRECISION NOT NULL
+CREATE TABLE watermark (            -- max event time seen, per Kafka partition
+  kafka_partition INTEGER PRIMARY KEY,
+  max_event_ts    DOUBLE PRECISION NOT NULL
 );
-INSERT INTO watermark VALUES (1, 0);
