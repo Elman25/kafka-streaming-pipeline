@@ -47,3 +47,15 @@ def test_validate_ok():
 def test_validate_rejects(raw):
     with pytest.raises(ValidationError):
         validate(raw)
+
+
+def test_partition_skew_does_not_cause_false_late():
+    from app.core import classify_partitioned
+    maxes = {}
+    # partition 0 races far ahead (backlog); partition 1 is still at old event times
+    assert classify_partitioned(Event("a", 1000.0, "s", 1), 0, maxes, 2, 60, 30) == "on_time"
+    assert classify_partitioned(Event("b", 10.0, "s", 1), 1, maxes, 2, 60, 30) == "on_time"
+    assert classify_partitioned(Event("c", 500.0, "s", 1), 1, maxes, 2, 60, 30) == "on_time"
+    # partition 1 catches up past window end + lateness -> old event is now genuinely late
+    assert classify_partitioned(Event("d", 700.0, "s", 1), 1, maxes, 2, 60, 30) == "on_time"
+    assert classify_partitioned(Event("e", 20.0, "s", 1), 1, maxes, 2, 60, 30) == "late"
