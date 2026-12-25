@@ -1,0 +1,42 @@
+name: full-pipeline
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env (CI only, nothing committed)
+        run: |
+          {
+            echo "STUDENT_ID=${{ vars.STUDENT_ID }}"
+            echo "POSTGRES_DB=pipeline"
+            echo "POSTGRES_USER=pipeline"
+            echo "POSTGRES_PASSWORD=ci-$(openssl rand -hex 12)"
+          } > .env
+      - name: Start stack
+        run: docker compose up -d --build
+      - name: Kill and restart consumer mid-stream
+        run: |
+          sleep 20
+          docker compose kill consumer
+          sleep 3
+          docker compose start consumer
+      - name: Wait for producer to finish
+        run: docker wait "$(docker compose ps -aq producer)"
+      - name: Verify against Pandas
+        run: docker compose run --rm verify | tee verify.txt
+      - name: Benchmark (200k events, max speed)
+        run: |
+          docker compose down -v
+          SPEED=0 EVENTS=200000 docker compose up -d --build
+          timeout 900 bash -c 'until docker compose logs consumer | grep -q IDLE; do sleep 5; done'
+          {
+            echo "### Verify"; echo '```'; cat verify.txt; echo '```'
+            echo "### Throughput"; docker compose logs consumer | grep IDLE
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
