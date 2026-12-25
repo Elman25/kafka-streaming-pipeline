@@ -1,6 +1,7 @@
 # Streaming pipeline: Kafka → windowed aggregation → PostgreSQL
 
-**Name:** Bəşirli Elman **Student ID:** M2026200764
+**Name:** Bəşirli Elman 
+**Student ID:** M2026200764
 
 ## Run
 Everything runs on GitHub: set repo variable `STUDENT_ID` (Settings → Secrets and variables → Actions → Variables), then open Actions → full-pipeline → Run workflow. Output and throughput are in the run summary.
