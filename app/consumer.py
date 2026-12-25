@@ -32,7 +32,7 @@ def main():
                 reported = True
             continue
         t_first = t_first or time.monotonic()
-        a, l, d = process_batch(conn, records, s.window, s.lateness)   # DB COMMIT happens here
+        a, l, d = process_batch(conn, records, s.window, s.lateness, s.partitions)   # DB COMMIT happens here
         c.commit(asynchronous=False)                                   # offset commit strictly AFTER DB commit
         t_last = time.monotonic()
         total += len(records); ok += a; late += l; dead += d
