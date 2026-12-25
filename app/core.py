@@ -43,6 +43,20 @@ def classify(ev: Event, max_ts: float, size: int, lateness: int):
     return ("late" if closed else "on_time"), new_max
 
 
+def watermark_ts(maxes: dict, n_partitions: int) -> float:
+    """Event-time watermark base = MIN over partitions of the per-partition max event time.
+    A partition with no data yet counts as 0, so nothing is closed prematurely."""
+    return min(maxes.get(p, 0.0) for p in range(n_partitions))
+
+
+def classify_partitioned(ev: Event, partition: int, maxes: dict, n_partitions: int,
+                         size: int, lateness: int) -> str:
+    """Updates `maxes` in place. Returns 'on_time' or 'late'."""
+    maxes[partition] = max(maxes.get(partition, 0.0), ev.ts)
+    wm = watermark_ts(maxes, n_partitions)
+    return "late" if is_closed(window_start(ev.ts, size), size, wm, lateness) else "on_time"
+
+
 def validate(raw) -> Event:
     try:
         obj = json.loads(raw)
